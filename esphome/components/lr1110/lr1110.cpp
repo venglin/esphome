@@ -24,6 +24,7 @@ static constexpr uint16_t CMD_CLEAR_IRQ = 0x0114;
 static constexpr uint16_t CMD_SET_TCXO_MODE = 0x0117;
 static constexpr uint16_t CMD_SET_SLEEP = 0x011B;
 static constexpr uint16_t CMD_SET_STANDBY = 0x011C;
+static constexpr uint16_t CMD_DRIVE_DIO_IN_SLEEP = 0x012A;
 static constexpr uint16_t CMD_GET_RX_BUFFER_STATUS = 0x0203;
 static constexpr uint16_t CMD_GET_PACKET_STATUS = 0x0204;
 static constexpr uint16_t CMD_SET_RX = 0x0209;
@@ -53,6 +54,7 @@ static constexpr uint8_t PACKET_TYPE_LORA = 0x02;
 static constexpr uint8_t CALIBRATE_ALL = 0x3F;
 static constexpr uint8_t STANDBY_RC = 0x00;
 static constexpr uint8_t SLEEP_KEEP_CONFIGURATION = 0x01;
+static constexpr uint16_t MIN_FIRMWARE_DRIVE_DIO = 0x0306;
 static constexpr uint8_t RAMP_48_US = 0x02;
 static constexpr int8_t LOW_POWER_PA_MAX = 14;
 static constexpr uint32_t IMAGE_CALIBRATION_STEP = 4000000;
@@ -191,6 +193,9 @@ const LogString *LR1110::configure_() {
                                           static_cast<uint8_t>(this->tcxo_delay_steps_ >> 8),
                                           static_cast<uint8_t>(this->tcxo_delay_steps_)});
   }
+  // Holds the interrupt and antenna switch outputs during sleep; otherwise they float
+  if (this->firmware_version_ >= MIN_FIRMWARE_DRIVE_DIO)
+    this->command_(CMD_DRIVE_DIO_IN_SLEEP, std::array<uint8_t, 1>{1});
   // The radio looked for a crystal at power on, which a board with a TCXO reports as an error
   this->command_(CMD_CLEAR_ERRORS);
   this->command_(CMD_CALIBRATE, std::array{CALIBRATE_ALL});
@@ -266,7 +271,7 @@ void LR1110::resume_() {
 
 void LR1110::loop() {
   // The interrupt wakes the loop again, also when it comes right after this check
-  if (!this->command_ok_ || !this->irq_pin_->digital_read()) {
+  if (!this->command_ok_ || this->asleep_ || !this->irq_pin_->digital_read()) {
     this->disable_loop();
     return;
   }
@@ -322,7 +327,7 @@ LR1110Error LR1110::transmit_packet(const uint8_t *data, size_t len) {
     result = LR1110Error::LR1110_ERROR_INVALID_LENGTH;
   } else if (!this->is_ready() || !this->command_ok_) {
     result = LR1110Error::LR1110_ERROR_NOT_READY;
-  } else if (this->irq_pin_->digital_read()) {
+  } else if (!this->asleep_ && this->irq_pin_->digital_read()) {
     // A received packet waits for loop(), and sending would overwrite it
     result = LR1110Error::LR1110_ERROR_BUSY;
   }
@@ -397,6 +402,12 @@ void LR1110::set_mode_sleep() {
   this->clear_irq_(IRQ_ALL);
   this->command_(CMD_SET_SLEEP, std::array<uint8_t, 5>{SLEEP_KEEP_CONFIGURATION, 0, 0, 0, 0});
   this->asleep_ = true;
+}
+
+void LR1110::on_powerdown() {
+  // The radio keeps its supply when the microcontroller switches off
+  if (this->is_ready() && this->command_ok_ && !this->asleep_)
+    this->set_mode_sleep();
 }
 
 void LR1110::dump_config() {

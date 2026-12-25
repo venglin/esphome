@@ -40,6 +40,7 @@ class LR1110 final : public Component,
   void setup() override;
   void loop() override;
   void dump_config() override;
+  void on_powerdown() override;
   float get_setup_priority() const override { return setup_priority::PROCESSOR; }
 
   void set_busy_pin(GPIOPin *pin) { this->busy_pin_ = pin; }
@@ -70,6 +71,7 @@ class LR1110 final : public Component,
   }
   void set_mode_rx();
   void set_mode_standby();
+  /// Keeps the settings; any later mode change or transmit wakes the radio
   void set_mode_sleep();
 
   using PacketCallback = void (*)(const ByteView &, const float &, const float &);
