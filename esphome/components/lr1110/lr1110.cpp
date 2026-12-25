@@ -275,8 +275,9 @@ void LR1110::loop() {
     this->read_packet_();
     return;
   }
-  if ((irq & (IRQ_CRC_ERROR | IRQ_HEADER_ERROR)) != 0)
+  if ((irq & (IRQ_CRC_ERROR | IRQ_HEADER_ERROR)) != 0) {
     ESP_LOGD(TAG, "Damaged packet dropped");
+  }
   this->clear_irq_(irq);
   if ((irq & (IRQ_COMMAND_ERROR | IRQ_ERROR)) != 0) {
     ESP_LOGW(TAG, "Radio error, interrupts 0x%08" PRIX32, irq);
