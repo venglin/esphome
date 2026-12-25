@@ -56,6 +56,9 @@ BOARDS_ZEPHYR = {
         KEY_BOOTLOADER: [BOOTLOADER_ADAFRUIT_NRF52_SD140_V7],
         KEY_BOARD: "xiao_ble",
         KEY_OVERLAY: """
+            &p25q16h {
+                status = "disabled";
+            };
             &qspi {
                 status = "disabled";
             };
@@ -63,9 +66,6 @@ BOARDS_ZEPHYR = {
                 status = "disabled";
             };
             &spi2 {
-                status = "disabled";
-            };
-            &pwm0 {
                 status = "disabled";
             };
         """,
