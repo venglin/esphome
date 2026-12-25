@@ -1,0 +1,12 @@
+zephyr_ble_server:
+  on_numeric_comparison_request:
+    - ble_server.numeric_comparison_reply:
+        accept: true
+
+ble_nus:
+  type: logs
+  on_line:
+    - lambda: |-
+        if (x == "ping") {
+          ESP_LOGI("lambda", "pong");
+        }

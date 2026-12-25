@@ -52,6 +52,12 @@ def request_ble_l2cap_mtu(l2cap_mtu: int) -> None:
     data.requested_l2cap_mtu = max(data.requested_l2cap_mtu, l2cap_mtu)
 
 
+def pairing_configured(full_config: ConfigType) -> bool:
+    """Whether hosts can pair, so that access can be limited to authenticated links."""
+    server = full_config.get(DOMAIN) or {}
+    return bool(server.get(CONF_ON_NUMERIC_COMPARISON_REQUEST))
+
+
 zephyr_ble_server_ns = cg.esphome_ns.namespace("zephyr_ble_server")
 BLEServer = zephyr_ble_server_ns.class_("BLEServer", cg.Component)
 

@@ -128,6 +128,9 @@ void BLENUS::connected(bt_conn *conn, uint8_t err) {
 }
 
 void BLENUS::disconnected(bt_conn *conn, uint8_t reason) {
+#ifdef USE_BLE_NUS_LINE_TRIGGER
+  global_ble_nus->drop_partial_line_ = true;
+#endif
   if (global_ble_nus->conn_) {
     bt_conn_unref(global_ble_nus->conn_.load());
     // Connection array is global static.
@@ -222,7 +225,29 @@ void BLENUS::dump_config() {
                 YESNO(this->expose_log_), YESNO(this->connected_.load()), mtu);
 }
 
+#ifdef USE_BLE_NUS_LINE_TRIGGER
+void BLENUS::read_lines_() {
+  // Read the flag first: everything the old host sent is then already in the buffer
+  const bool drop_partial_line = this->drop_partial_line_.exchange(false);
+  uint8_t c;
+  for (size_t count = this->available(); count != 0 && this->read_byte(&c); count--) {
+    size_t len;
+    if (const char *line = this->line_reader_.feed(c, len)) {
+      if (len != 0)
+        this->on_line_(StringRef(line, len));
+    } else {
+      this->line_reader_.log_if_overflowed(TAG);
+    }
+  }
+  if (drop_partial_line)
+    this->line_reader_.reset();
+}
+#endif
+
 void BLENUS::loop() {
+#ifdef USE_BLE_NUS_LINE_TRIGGER
+  this->read_lines_();
+#endif
   if (ring_buf_is_empty(&global_ble_tx_ring_buf)) {
     return;
   }

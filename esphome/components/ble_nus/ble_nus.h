@@ -2,6 +2,10 @@
 #ifdef USE_ZEPHYR
 #include "esphome/core/defines.h"
 #include "esphome/core/component.h"
+#ifdef USE_BLE_NUS_LINE_TRIGGER
+#include "esphome/core/line_reader.h"
+#include "esphome/core/string_ref.h"
+#endif
 #include "esphome/components/uart/uart_component.h"
 #ifdef USE_LOGGER
 #include "esphome/components/logger/logger.h"
@@ -31,6 +35,11 @@ class BLENUS final : public uart::UARTComponent, public Component {
   void load_settings(bool dump_config) override {}
   using uart::UARTComponent::load_settings;
   void check_logger_conflict() override {}
+#ifdef USE_BLE_NUS_LINE_TRIGGER
+  using LineCallback = void (*)(const StringRef &);
+  /// Called in the main loop with each line received, without its line end
+  void set_on_line(LineCallback callback) { this->on_line_ = callback; }
+#endif
   void set_expose_log(bool expose_log) { this->expose_log_ = expose_log; }
 #ifdef USE_LOGGER
   void on_log(uint8_t level, const char *tag, const char *message, size_t message_len);
@@ -43,6 +52,15 @@ class BLENUS final : public uart::UARTComponent, public Component {
   static void connected(bt_conn *conn, uint8_t err);
   static void disconnected(bt_conn *conn, uint8_t reason);
 
+#ifdef USE_BLE_NUS_LINE_TRIGGER
+  static constexpr size_t MAX_LINE = 128;
+  void read_lines_();
+
+  LineCallback on_line_{nullptr};
+  LineReader<MAX_LINE + 1> line_reader_;
+  // Set when a host leaves, so its unfinished line is not joined with the next host's first one
+  std::atomic<bool> drop_partial_line_{false};
+#endif
   std::atomic<bt_conn *> conn_ = nullptr;
   bool expose_log_ = false;
   atomic_t tx_status_ = ATOMIC_INIT(TX_DISABLED);
