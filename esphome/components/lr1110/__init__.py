@@ -14,6 +14,8 @@ from esphome.components.const import (
     CONF_RST_PIN,
     CONF_RX_START,
     CONF_SPREADING_FACTOR,
+    CONF_TCXO_DELAY,
+    CONF_TCXO_VOLTAGE,
 )
 import esphome.config_validation as cv
 from esphome.const import CONF_BUSY_PIN, CONF_DATA, CONF_FREQUENCY, CONF_IRQ_PIN
@@ -31,8 +33,6 @@ CONF_RX = "rx"
 CONF_RX_BOOSTED_GAIN = "rx_boosted_gain"
 CONF_STANDBY = "standby"
 CONF_SYNC_WORD = "sync_word"
-CONF_TCXO_DELAY = "tcxo_delay"
-CONF_TCXO_VOLTAGE = "tcxo_voltage"
 CONF_TX = "tx"
 CONF_TX_HP = "tx_hp"
 CONF_WIFI_SCAN = "wifi_scan"
