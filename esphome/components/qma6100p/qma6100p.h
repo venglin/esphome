@@ -9,6 +9,7 @@ class QMA6100PComponent final : public motion::MotionComponent, public i2c::I2CD
  public:
   void setup() override;
   void dump_config() override;
+  void on_powerdown() override;
 
   void set_range(uint8_t register_value, uint8_t range_g) {
     this->range_register_ = register_value;

@@ -22,6 +22,7 @@ static constexpr uint8_t CHIP_ID_MASK = 0xF0;
 static constexpr uint8_t RESET_START = 0xB6;
 static constexpr uint8_t RESET_END = 0x00;
 static constexpr uint8_t POWER_ACTIVE_51_2_KHZ = 0x84;
+static constexpr uint8_t POWER_STANDBY = 0x04;
 
 void QMA6100PComponent::setup() {
   MotionComponent::setup();
@@ -59,6 +60,12 @@ bool QMA6100PComponent::update_data(motion::MotionData &data) {
     data.acceleration[i] = static_cast<float>(raw[i] & ~0x03) * this->range_g_ / 32768.0f;
   }
   return true;
+}
+
+void QMA6100PComponent::on_powerdown() {
+  // The sensor keeps its supply when the microcontroller switches off
+  if (!this->is_failed())
+    this->write_byte(REG_POWER, POWER_STANDBY);
 }
 
 void QMA6100PComponent::dump_config() {
