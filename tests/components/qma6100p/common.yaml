@@ -1,0 +1,25 @@
+motion:
+  - platform: qma6100p
+    id: qma6100p_main
+    i2c_id: i2c_bus
+    accelerometer_range: 4G
+    accelerometer_odr: 50HZ
+    axis_map:
+      x: y
+      y: x
+      z: -z
+
+  - platform: qma6100p
+    id: qma6100p_defaults
+    i2c_id: i2c_bus
+    address: 0x13
+
+sensor:
+  - platform: motion
+    motion_id: qma6100p_main
+    type: acceleration_x
+    name: QMA6100P Acceleration X
+  - platform: motion
+    motion_id: qma6100p_main
+    type: pitch
+    name: QMA6100P Pitch
