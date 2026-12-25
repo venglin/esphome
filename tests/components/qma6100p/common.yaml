@@ -8,11 +8,19 @@ motion:
       x: y
       y: x
       z: -z
+    any_motion:
+      threshold: 0.2g
+      interrupt_pin: ${interrupt_pin}
+      on_motion:
+        - logger.log: Motion
 
   - platform: qma6100p
     id: qma6100p_defaults
     i2c_id: i2c_bus
     address: 0x13
+    any_motion:
+      on_motion:
+        - logger.log: Motion on the second sensor
 
 sensor:
   - platform: motion
